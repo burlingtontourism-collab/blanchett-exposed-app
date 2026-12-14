@@ -1,6 +1,7 @@
 const PAGE_SIZE = 9;
 const SITE_URL = 'https://blanchett-exposed.pages.dev';
 const FEED_URL = SITE_URL + '/articles/index.json';
+const DOCUMENTS_URL = SITE_URL + '/api/public/documents';
 
 const articles = document.querySelector('#articles');
 const status = document.querySelector('#status');
@@ -14,6 +15,7 @@ let allArticles = [];
 let visibleArticles = [];
 let currentPage = 0;
 let activeQuery = '';
+let allDocuments = [];
 let loading = false;
 
 function plain(value) {
@@ -175,6 +177,151 @@ function applySearch() {
 
   renderNextPage(true);
 }
+
+
+const DOCUMENT_CATEGORIES = {
+  'official-documents': 'Official Documents',
+  'corporate-records': 'Corporate Records',
+  'institutional-records': 'Institutional Records',
+  'legal-documents': 'Legal Documents',
+  'funding-finance': 'Funding & Finance',
+  'original-sources': 'Original Sources'
+};
+
+function normalizeDocument(record) {
+  if (!record || typeof record !== 'object') return null;
+  const id = String(record.id || '');
+  if (!/^[a-f0-9]{32}$/.test(id)) return null;
+  const link = safeHttpUrl(record.file_url || '', SITE_URL);
+  if (!link || new URL(link).origin !== new URL(SITE_URL).origin) return null;
+  return {
+    id,
+    title: plain(record.title || record.file_name || 'Document'),
+    category: String(record.category || ''),
+    categoryLabel: DOCUMENT_CATEGORIES[record.category] || 'Golden Archives',
+    type: plain(record.document_type || 'Source document'),
+    issuer: plain(record.issuer || ''),
+    date: String(record.document_date || ''),
+    captureDate: String(record.capture_date || ''),
+    reference: plain(record.reference || ''),
+    summary: plain(record.summary || ''),
+    fileName: plain(record.file_name || ''),
+    mime: String(record.mime_type || ''),
+    size: Number(record.size_bytes || 0),
+    link
+  };
+}
+
+function renderDocuments() {
+  const root = document.querySelector('#documentCards');
+  const statusNode = document.querySelector('#documentsStatus');
+  const categoryFilter = document.querySelector('#documentCategory');
+  if (!root || !statusNode) return;
+  const category = categoryFilter ? categoryFilter.value : '';
+  const items = category
+    ? allDocuments.filter(item => item.category === category)
+    : allDocuments;
+  root.replaceChildren();
+  if (!items.length) {
+    statusNode.textContent = allDocuments.length
+      ? 'No documents are published in this collection yet.'
+      : 'No documentary records have been published yet.';
+    return;
+  }
+  statusNode.textContent = 'Published records: ' + items.length + '.';
+  for (const item of items) {
+    const card = document.createElement('article');
+    card.className = 'document-card';
+    if (item.mime.startsWith('image/')) {
+      const preview = document.createElement('a');
+      preview.className = 'document-preview';
+      preview.href = item.link;
+      preview.target = '_blank';
+      preview.rel = 'noopener noreferrer';
+      const image = document.createElement('img');
+      image.src = item.link;
+      image.alt = item.title;
+      image.loading = 'lazy';
+      image.decoding = 'async';
+      preview.append(image);
+      card.append(preview);
+    } else {
+      const icon = document.createElement('div');
+      icon.className = 'document-file-icon';
+      icon.textContent = item.mime === 'application/pdf' ? 'PDF' :
+        (item.mime.includes('word') ? 'WORD' : (item.mime.includes('zip') ? 'ZIP' : 'FILE'));
+      card.append(icon);
+    }
+    const copy = document.createElement('div');
+    copy.className = 'document-copy';
+    const meta = document.createElement('span');
+    meta.className = 'date';
+    meta.textContent = item.categoryLabel + (item.date ? ' · ' + formatDate(item.date) : '');
+    const heading = document.createElement('h3');
+    heading.textContent = item.title;
+    const source = document.createElement('p');
+    source.className = 'document-source';
+    source.textContent = item.issuer;
+    const summary = document.createElement('p');
+    summary.className = 'excerpt';
+    summary.textContent = item.summary;
+    const details = document.createElement('p');
+    details.className = 'document-details';
+    details.textContent = [
+      item.reference ? 'Ref. ' + item.reference : '',
+      item.captureDate ? 'Captured ' + formatDate(item.captureDate) : '',
+      item.fileName
+    ].filter(Boolean).join(' · ');
+    const open = document.createElement('a');
+    open.className = 'document-open';
+    open.href = item.link;
+    open.target = '_blank';
+    open.rel = 'noopener noreferrer';
+    open.textContent = 'Open / download original ↗';
+    copy.append(meta, heading);
+    if (source.textContent) copy.append(source);
+    copy.append(summary, details, open);
+    card.append(copy);
+    root.append(card);
+  }
+}
+
+async function loadDocuments() {
+  const statusNode = document.querySelector('#documentsStatus');
+  if (!statusNode) return;
+  statusNode.textContent = 'Loading public documents…';
+  try {
+    const response = await fetch(DOCUMENTS_URL, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      cache: 'no-store'
+    });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const data = await response.json();
+    allDocuments = (Array.isArray(data.documents) ? data.documents : [])
+      .map(normalizeDocument).filter(Boolean);
+    allDocuments.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    renderDocuments();
+  } catch (error) {
+    console.warn('Golden Archives could not be loaded:', error);
+    statusNode.textContent = 'Golden Archives is temporarily unavailable. Open the public documentary archive on the website.';
+    const root = document.querySelector('#documentCards');
+    if (root) {
+      root.replaceChildren();
+      const link = document.createElement('a');
+      link.className = 'document-open';
+      link.href = SITE_URL + '/#archives';
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'Open Golden Archives on the website ↗';
+      root.append(link);
+    }
+  }
+}
+
+const documentCategory = document.querySelector('#documentCategory');
+if (documentCategory) documentCategory.addEventListener('change', renderDocuments);
+void loadDocuments();
 
 async function start() {
   if (!articles || !status) return;

@@ -95,3 +95,24 @@ header{max-width:1180px;margin:auto;padding:15px 5.5% 12px;border-bottom:1px sol
   .brand b{font-size:14px;letter-spacing:.04em}
   .brand small{font-size:8px;letter-spacing:.025em}
 }
+
+
+/* Golden Archives in the mobile reader */
+.golden-archives-mobile{padding:10px 0 64px;border-top:1px solid var(--line)}
+.golden-archive-intro{max-width:760px;color:var(--muted);font-size:12px;line-height:1.75;margin:0 0 18px}
+.archive-filter-label{display:block;color:var(--gold-light);font:500 18px 'Cormorant Garamond',Georgia,serif;margin:14px 0 7px}
+.document-category-filter{width:100%;max-width:420px;min-height:44px;padding:10px 12px;border:1px solid var(--line);background:#11110f;color:var(--ink);font:12px Inter,Arial,sans-serif}
+#documentsStatus{font-size:11px;color:var(--muted);margin:14px 0}
+.document-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0 22px}
+.document-card{display:flex;flex-direction:column;min-width:0;border:1px solid var(--line);background:var(--panel)}
+.document-preview{display:block;aspect-ratio:16/9;overflow:hidden;background:#171613}
+.document-preview img{width:100%;height:100%;object-fit:contain;display:block}
+.document-file-icon{height:78px;display:grid;place-items:center;background:#171613;color:var(--gold-light);font:500 21px 'Cormorant Garamond',Georgia,serif;letter-spacing:.16em}
+.document-copy{padding:15px;display:flex;flex-direction:column;flex:1}
+.document-copy h3{margin:0 0 9px;color:#f0e8d9;font-size:23px}
+.document-source{margin:0 0 8px;font-size:10px;color:var(--gold-light)}
+.document-details{margin:0 0 13px;font-size:9px;line-height:1.6;color:var(--muted);overflow-wrap:anywhere}
+.document-open{display:inline-block;margin-top:auto;padding-top:10px;color:var(--gold-light);font-size:9px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px}
+.document-manager-link{display:inline-block;margin-top:8px;padding:12px 15px;border:1px solid var(--gold);color:var(--gold-light);font-size:9px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;text-decoration:none}
+.document-manager-note{font-size:9px;color:var(--muted);margin:8px 0 0}
+@media(max-width:600px){.document-cards{grid-template-columns:1fr}.document-card{display:grid;grid-template-columns:112px minmax(0,1fr)}.document-preview,.document-file-icon{height:100%;min-height:145px;aspect-ratio:auto}.document-file-icon{font-size:16px}.document-copy{padding:12px}.document-copy h3{font-size:21px}}

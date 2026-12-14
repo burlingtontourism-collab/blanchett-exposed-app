@@ -1,4 +1,4 @@
-const CACHE = 'be-pwa-v23';
+const CACHE = 'be-pwa-v24';
 const FILES = [
   './',
   './index.html',
