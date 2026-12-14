@@ -1,0 +1,57 @@
+name: Validate isolated Golden Archives mobile reader
+
+on:
+  push:
+    branches:
+      - feature/golden-archives-mobile-20261214
+    paths:
+      - "index.html"
+      - "app.js"
+      - "styles.css"
+      - "sw.js"
+      - ".github/workflows/validate-golden-archives-mobile.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: golden-archives-mobile-validation
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out this isolated branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check JavaScript syntax
+        run: node --check app.js
+
+      - name: Check mobile document catalogue and navigation
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          html = Path("index.html").read_text(encoding="utf-8")
+          app = Path("app.js").read_text(encoding="utf-8")
+          css = Path("styles.css").read_text(encoding="utf-8")
+          worker = Path("sw.js").read_text(encoding="utf-8")
+          manifest = json.loads(Path("manifest.webmanifest").read_text(encoding="utf-8"))
+
+          assert 'id="goldenArchives"' in html
+          assert 'id="documentCategory"' in html
+          assert 'id="documentCards"' in html
+          assert 'id="documentsStatus"' in html
+          assert "https://blanchettexposed.com/editor/?panel=documents" in html
+          assert "/api/public/documents" in app
+          assert "Access-Control-Allow" not in app
+          assert ".document-cards" in css
+          assert "be-pwa-v24" in worker
+          assert manifest["display"] == "standalone"
+          assert "https://burlingtontourism-collab.github.io/blanchett-exposed-app/" in Path("README.md").read_text(encoding="utf-8")
+          print("Mobile Golden Archives reader, category filter, private editor entry and PWA shell validated.")
+          PY
